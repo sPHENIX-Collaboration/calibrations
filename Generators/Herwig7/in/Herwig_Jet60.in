@@ -1,0 +1,52 @@
+# -*- ThePEG-repository -*-
+##################################################################################################
+# Herwig_Jet60.in -- PROPOSAL 2026-12-10 (J. Nagle), Herwig 7.3.0 DEFAULT tune, CT14lo, p+p 200 GeV
+# QCD 2->2 (MEQCD2to2), unweighted.  Herwig analogue of the PYTHIA MDC2 sample Jet60.
+#
+# Trigger for this card (PHHerwig7JetTrigger): anti-kT R = 0.4 truth jet from particles |eta| < 1.5, pT > 60 GeV
+# (the PHPy8JetTrigger settings of the PYTHIA jet samples).
+# Generation cut: c = 30 GeV = JetKtCut:MinKT (T/2).  The sample is complete (within 2%) for
+# truth jets above the trigger threshold; do not use it below.
+#
+# Use: PHHerwig7::set_config_file("$CALIBRATIONROOT/Generators/Herwig7/in/Herwig_Jet60.in"); PHHerwig7 builds the run in memory.
+##################################################################################################
+read snippets/PPCollider.in
+
+cd /Herwig/MatrixElements/
+insert SubProcess:MatrixElements[0] MEQCD2to2
+cd /
+
+set /Herwig/Generators/EventGenerator:EventHandler:LuminosityFunction:Energy 200.0
+
+# Tune: Herwig 7.3.0 default -- NO tune file, no change to the MPI model parameters (its energy extrapolation is the model).
+# The hard process is the same QCD 2->2 process as the MPI scatters: tell the MPI model so (the Herwig authors' setting for
+# every QCD jet sample, Tests/python/make_input_files.py.in; arXiv:0803.3633).  Additional scatters harder than MinKT are then
+# vetoed with probability 1/(m+1).  Measured effect on jets and underlying event: none for c >= 7 GeV, 1-3% below 14 GeV at c = 3.
+set /Herwig/UnderlyingEvent/MPIHandler:IdenticalToUE 0
+
+# PDF: CT14lo (Herwig's default) set explicitly in all four slots
+set /Herwig/Partons/HardLOPDF:PDFName   CT14lo
+set /Herwig/Partons/ShowerLOPDF:PDFName CT14lo
+set /Herwig/Partons/MPIPDF:PDFName      CT14lo
+set /Herwig/Partons/RemnantPDF:PDFName  CT14lo
+set /Herwig/Particles/p+:PDF    /Herwig/Partons/HardLOPDF
+set /Herwig/Particles/pbar-:PDF /Herwig/Partons/HardLOPDF
+
+# ---- 200 GeV phase-space cuts: Herwig's defaults are all 20 GeV (LHC values) ----
+set /Herwig/Cuts/JetKtCut:MinKT    30*GeV
+# MHatMin default 20 GeV = central pT > ~10 GeV.  2 GeV never binds here (mHat >= 2c).
+set /Herwig/Cuts/Cuts:MHatMin 2.0*GeV
+
+# ---- sampler: ACDC presampling (unweighted samples change by <1% between Ntry 1000 and 1e5)
+set /Herwig/ACDCSampler:Ntry 100000
+
+# ---- decays: exactly as the PYTHIA MDC2 cards (ParticleDecays:limitTau0 on, tau0Max = 1e-7 mm):
+#      only c*tau0 < 0.1 nm is decayed in the generator, pi0, eta, K, Lambda ... go to Geant4.
+set /Herwig/Decays/DecayHandler:MaxLifeTime 1e-7*mm
+set /Herwig/Decays/DecayHandler:LifeTimeOption Average
+
+# ---- in-process: no HepMC file handler; Fun4All owns the event count; seed set by PHHerwig7 (set_seed or PHRandomSeed())
+set /Herwig/Generators/EventGenerator:NumberOfEvents -1
+set /Herwig/Generators/EventGenerator:DebugLevel 0
+set /Herwig/Generators/EventGenerator:PrintEvent 0
+set /Herwig/Generators/EventGenerator:MaxErrors 100000
